@@ -138,6 +138,29 @@ export default function App() {
     }
   }
 
+  async function resetDemo() {
+    setBusy(true);
+    try {
+      const [p, s, b] = await Promise.all([
+        client.models.CollectionPoint.list(),
+        client.models.Shelter.list(),
+        client.models.Bundle.list(),
+      ]);
+      await Promise.all([
+        ...p.data.map((x) => client.models.CollectionPoint.delete({ id: x.id })),
+        ...s.data.map((x) => client.models.Shelter.delete({ id: x.id })),
+        ...b.data.map((x) => client.models.Bundle.delete({ id: x.id })),
+      ]);
+      addLog('Demo reset: all data cleared. Click Seed to start fresh.');
+      await refreshAll();
+    } catch (e) {
+      addLog(`Reset failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+
   async function markShelterFullAndReroute(shelterId: string) {
     setBusy(true);
     try {
@@ -185,13 +208,18 @@ export default function App() {
             Winter donation &amp; shelter routing on AWS Amplify + DynamoDB
           </p>
         </div>
-        <button
-          onClick={seedData}
-          disabled={busy || alreadySeeded}
-          style={{ ...btn('#111'), opacity: busy || alreadySeeded ? 0.5 : 1 }}
-        >
-          {alreadySeeded ? 'Data already seeded' : busy ? 'Working...' : 'Seed Sample Winter Data'}
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            onClick={seedData}
+            disabled={busy || alreadySeeded}
+            style={{ ...btn('#111'), opacity: busy || alreadySeeded ? 0.5 : 1 }}
+          >
+            {alreadySeeded ? 'Data already seeded' : busy ? 'Working...' : 'Seed Sample Winter Data'}
+          </button>
+          <button onClick={resetDemo} disabled={busy} style={{ ...btn('#64748b'), opacity: busy ? 0.5 : 1 }}>
+            Reset Demo
+          </button>
+        </div>
       </header>
 
       <nav style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
