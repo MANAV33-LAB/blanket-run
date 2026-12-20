@@ -285,7 +285,7 @@ export default function App() {
       {tab === 'volunteer' && (
         <section style={card}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-            <label><strong>Your Name:</strong></label>
+          <label><strong>Your Name (for Claim Bundle):</strong></label>
             <input
               value={volunteerName}
               onChange={(e) => setVolunteerName(e.target.value)}
@@ -312,7 +312,7 @@ export default function App() {
                     Claim Bundle
                   </button>
                   <button onClick={() => simulateRaceCondition(b.id)} disabled={busy} style={btn('#dc2626')}>
-                    Simulate Race Condition
+                    Simulate Race: Riya vs Kabir
                   </button>
                 </div>
               )}
