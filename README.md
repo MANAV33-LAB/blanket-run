@@ -1,32 +1,22 @@
-# React + TypeScript + Vite
+# Blanket Run
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Live dashboard for winter blanket and jacket donation drives. Stops volunteers from double-claiming pickups and reroutes deliveries when a shelter fills up.
 
-Currently, two official plugins are available:
+**Live app:** https://blanket-run-3drqd4.amplify.app
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
+- Organizer view: drop-off stock and shelter needs by urgency
+- Volunteer view: atomic bundle claiming (Lambda + DynamoDB conditional write), plus a race-condition demo
+- Shelter view: mark a shelter full and reroute its bundles to the most urgent open shelter
 
-## React Compiler
+## Stack
+React + Vite, AWS Amplify Gen 2 (hosting and backend), Amazon DynamoDB, AWS Lambda, AWS AppSync
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
+npm install
+npx ampx sandbox      # deploys a personal backend
+npm run dev
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Next steps
+- Block claims on bundles with no open shelter
+- Update drop-off stock when a bundle is claimed
