@@ -55,41 +55,46 @@ export default function App() {
     if (alreadySeeded) return;
     setBusy(true);
     try {
-      const p1 = await client.models.CollectionPoint.create({
-        name: 'IIT Main Gate Drop-off', location: 'Bihta Road',
-        blanketsAvailable: 40, jacketsAvailable: 20,
-      });
-      const p2 = await client.models.CollectionPoint.create({
-        name: 'City Community Hall', location: 'Station Road',
-        blanketsAvailable: 25, jacketsAvailable: 15,
-      });
-      const s1 = await client.models.Shelter.create({
-        name: 'Gandhi Maidan Night Shelter', location: 'Central Zone',
-        blanketsNeeded: 30, jacketsNeeded: 10, urgency: 'CRITICAL',
-        note: 'Temperature dropped to 6°C tonight',
-      });
-      const s2 = await client.models.Shelter.create({
-        name: 'Junction Railway Shelter', location: 'Platform 1 East',
-        blanketsNeeded: 20, jacketsNeeded: 12, urgency: 'HIGH',
-        note: 'Families arriving on late fog-delayed trains',
-      });
-      if (p1.data && s1.data) {
+      const pointDefs = [
+        { name: 'IIT Main Gate Drop-off', location: 'Bihta Road', blanketsAvailable: 40, jacketsAvailable: 20 },
+        { name: 'City Community Hall', location: 'Station Road', blanketsAvailable: 25, jacketsAvailable: 15 },
+        { name: 'Market Square Booth', location: 'Old Bazaar', blanketsAvailable: 30, jacketsAvailable: 12 },
+      ];
+      const shelterDefs = [
+        { name: 'Gandhi Maidan Night Shelter', location: 'Central Zone', blanketsNeeded: 30, jacketsNeeded: 10, urgency: 'CRITICAL' as const, note: 'Temperature dropped to 6°C tonight' },
+        { name: 'Junction Railway Shelter', location: 'Platform 1 East', blanketsNeeded: 20, jacketsNeeded: 12, urgency: 'HIGH' as const, note: 'Families arriving on late fog-delayed trains' },
+        { name: 'Riverside Community Shelter', location: 'Ganga Ghat', blanketsNeeded: 15, jacketsNeeded: 8, urgency: 'NORMAL' as const, note: 'Steady occupancy' },
+      ];
+      const bundleDefs = [
+        { title: 'Bundle #1 — 15 Blankets + 5 Jackets', p: 0, s: 0, b: 15, j: 5 },
+        { title: 'Bundle #2 — 10 Blankets + 8 Jackets', p: 1, s: 1, b: 10, j: 8 },
+        { title: 'Bundle #3 — 12 Blankets + 6 Jackets', p: 2, s: 0, b: 12, j: 6 },
+        { title: 'Bundle #4 — 8 Blankets + 4 Jackets', p: 0, s: 1, b: 8, j: 4 },
+        { title: 'Bundle #5 — 10 Blankets + 5 Jackets', p: 1, s: 2, b: 10, j: 5 },
+      ];
+
+      const pts: Point[] = [];
+      for (const d of pointDefs) {
+        const r = await client.models.CollectionPoint.create(d);
+        if (r.data) pts.push(r.data);
+      }
+      const shs: Shelter[] = [];
+      for (const d of shelterDefs) {
+        const r = await client.models.Shelter.create(d);
+        if (r.data) shs.push(r.data);
+      }
+      for (const d of bundleDefs) {
+        const p = pts[d.p];
+        const s = shs[d.s];
+        if (!p || !s) continue;
         await client.models.Bundle.create({
-          title: 'Bundle #1 — 15 Blankets + 5 Jackets',
-          collectionPointId: p1.data.id, collectionPointName: p1.data.name,
-          shelterId: s1.data.id, shelterName: s1.data.name,
-          blanketsCount: 15, jacketsCount: 5, status: 'AVAILABLE', version: 1,
+          title: d.title,
+          collectionPointId: p.id, collectionPointName: p.name,
+          shelterId: s.id, shelterName: s.name,
+          blanketsCount: d.b, jacketsCount: d.j, status: 'AVAILABLE', version: 1,
         });
       }
-      if (p2.data && s2.data) {
-        await client.models.Bundle.create({
-          title: 'Bundle #2 — 10 Blankets + 8 Jackets',
-          collectionPointId: p2.data.id, collectionPointName: p2.data.name,
-          shelterId: s2.data.id, shelterName: s2.data.name,
-          blanketsCount: 10, jacketsCount: 8, status: 'AVAILABLE', version: 1,
-        });
-      }
-      addLog('Seeded sample winter data in DynamoDB.');
+      addLog('Seeded 3 collection points, 3 shelters and 5 bundles in DynamoDB.');
       await refreshAll();
     } catch (e) {
       addLog(`Seed failed: ${e instanceof Error ? e.message : 'unknown error'}`);
@@ -182,7 +187,10 @@ export default function App() {
       if (!affected.length) {
         addLog('Shelter marked FULL. No active bundles needed rerouting.');
       } else if (!backup) {
-        addLog('Shelter marked FULL, but no other shelter is available to take the bundles.');
+        for (const b of affected) {
+          await client.models.Bundle.update({ id: b.id, shelterId: null, shelterName: null });
+        }
+        addLog('Shelter marked FULL and no other shelter is open. Bundles now have no destination.');
       } else {
         for (const b of affected) {
           await client.models.Bundle.update({
@@ -292,7 +300,7 @@ export default function App() {
               <div>
                 <strong>{b.title}</strong>
                 <div style={{ fontSize: 13, color: '#475569' }}>
-                  From: {b.collectionPointName} → To: {b.shelterName ?? 'Unassigned'}
+                  From: {b.collectionPointName} → To: {b.shelterName ?? 'No shelter available'}
                 </div>
                 <div style={{ fontSize: 13, marginTop: 4 }}>
                   Status: <strong>{b.status}</strong> {b.claimedBy ? `(Claimed by ${b.claimedBy})` : ''}
