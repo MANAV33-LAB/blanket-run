@@ -83,11 +83,12 @@ export default function App() {
         const r = await client.models.Shelter.create(d);
         if (r.data) shs.push(r.data);
       }
-      for (const d of bundleDefs) {
+      for (const [i, d] of bundleDefs.entries()) {
         const p = pts[d.p];
         const s = shs[d.s];
         if (!p || !s) continue;
         await client.models.Bundle.create({
+          id: `bundle-${i + 1}`,
           title: d.title,
           collectionPointId: p.id, collectionPointName: p.name,
           shelterId: s.id, shelterName: s.name,
@@ -164,7 +165,6 @@ export default function App() {
       setBusy(false);
     }
   }
-
 
   async function markShelterFullAndReroute(shelterId: string) {
     setBusy(true);
